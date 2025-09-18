@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>St. Mary’s Parent Assistant</title>
+  <!-- Fonts: Poppins (Latin) + Noto Kufi Arabic (Arabic) -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Noto+Kufi+Arabic:wght@300;400;600&display=swap" rel="stylesheet">
+  <meta name="color-scheme" content="dark">
+  <style>
+    :root{
+      --bg:#090d1a; --panel:#101431; --panel-2:#0d1230; --muted:#a9b1d6; --text:#e9edff;
+      --bubble:#161c44; --me:#243077; --accent:#79a6ff; --accent-2:#a88bff;
+      --border:rgba(255,255,255,.09); --ring:rgba(120,166,255,.28);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:
+        radial-gradient(900px 600px at 15% -10%, rgba(120,166,255,.12), transparent 60%),
+        radial-gradient(1100px 800px at 85% -10%, rgba(168,139,255,.10), transparent 65%),
+        linear-gradient(180deg, #090d1a 0%, #0b1024 100%);
+      font-family:Poppins, "Noto Kufi Arabic", system-ui, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+    }
+    .wrap{min-height:100%;display:grid;grid-template-columns:1fr min(1100px,100%) 1fr;padding:16px}
+    .card{
+      grid-column:2; height:min(86vh, 900px);
+      background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.02)),var(--panel);
+      border:1px solid var(--border); border-radius:20px; overflow:hidden;
+      display:grid; grid-template-rows:auto 1fr auto;
+      box-shadow:0 24px 70px rgba(0,0,0,.38), 0 0 0 1px rgba(255,255,255,.04) inset;
+      position:relative;
+    }
+    header{
+      display:flex; align-items:center; gap:12px; padding:12px 14px;
+      border-bottom:1px solid var(--border); background:linear-gradient(180deg,rgba(255,255,255,.05),transparent)
+    }
+    .logo{height:30px;width:30px;border-radius:9px;background:conic-gradient(from 180deg at 50% 50%, #6ea8ff, #a28bff, #6ea8ff)}
+    .brand{font-weight:700}
+    .sub{margin-left:auto;color:var(--muted);font-size:12px}
+    .lang{
+      margin-left:12px; display:flex; gap:8px; align-items:center;
+    }
+    .lang button{
+      background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,.01));
+      border:1px solid var(--border); color:#d7defb; padding:6px 10px; border-radius:999px;
+      font-size:12px; cursor:pointer
+    }
+    .lang button.active{border-color:#8fb7ff88; box-shadow:0 0 0 3px var(--ring)}
+
+    .chat{overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px}
+    .row{display:flex;gap:10px;align-items:flex-end}
+    .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#648cff,#ac8bff);border:1px solid rgba(255,255,255,.2);flex:0 0 28px}
+    .bubble{
+      max-width:min(78ch,86%);padding:12px 14px;border-radius:16px 16px 16px 8px;
+      line-height:1.6;font-size:15px;border:1px solid var(--border);background:var(--bubble);white-space:pre-wrap
+    }
+    .me-row{justify-content:flex-end}
+    .me-row .avatar{display:none}
+    .me{background:linear-gradient(135deg, rgba(110,168,255,.22), rgba(162,139,255,.18)), var(--me);border-radius:16px 16px 8px 16px}
+
+    /* RTL tweaks */
+    [dir="rtl"] .row{flex-direction:row-reverse}
+    [dir="rtl"] .me-row{flex-direction:row}
+    [dir="rtl"] .bubble{border-radius:16px 16px 8px 16px}
+    [dir="rtl"] .me{border-radius:16px 16px 16px 8px}
+
+    .dock{position:sticky; bottom:0; z-index:1; padding:10px;border-top:1px solid var(--border);
+      background:linear-gradient(0deg,rgba(255,255,255,.04),rgba(255,255,255,.01));display:grid;gap:10px}
+    .chips{display:flex;gap:8px;overflow-x:auto;white-space:nowrap;padding-bottom:6px;scrollbar-width:thin}
+    .chips::-webkit-scrollbar{height:8px}
+    .chips::-webkit-scrollbar-thumb{background:#2a356a;border-radius:10px}
+    .chip{
+      background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,.01));
+      border:1px solid var(--border); color:#d7defb; padding:8px 10px; border-radius:999px; font-size:12px; cursor:pointer; flex:0 0 auto
+    }
+    .form{display:flex;gap:10px}
+    .input-wrap{position:relative; flex:1}
+    input[type="text"]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--border);background:#0f1330;color:var(--text);font-size:15px}
+    input[type="text"]::placeholder{color:#9aa3cf}
+    input[type="text"]:focus{box-shadow:0 0 0 4px var(--ring);border-color:#8fb7ff33}
+    .send{padding:0 16px;border-radius:12px;border:1px solid #7aa7ff55;color:#0d122e;background:linear-gradient(135deg,#6ea8ff,#a28bff);font-weight:700;cursor:pointer}
+    .hint{color:#a9b1d6;font-size:12px;margin-top:4px}
+    @media (max-width:720px){.bubble{max-width:92%}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="application" aria-label="St. Mary’s Parent Assistant">
+      <header>
+        <span class="logo" aria-hidden="true"></span>
+        <div class="brand" id="brand">St. Mary’s Parent Assistant</div>
+        <div class="sub" id="subtitle">Admissions • Fees • Subjects • Policies</div>
+        <div class="lang" aria-label="Language">
+          <button id="btn-en" class="active" type="button">EN</button>
+          <button id="btn-ar" type="button">العربية</button>
+        </div>
+      </header>
+
+      <main id="chat" class="chat" tabindex="0" aria-live="polite"></main>
+
+      <div class="dock">
+        <div class="chips" id="chips"></div>
+        <form id="form" class="form" autocomplete="off">
+          <div class="input-wrap">
+            <input id="q" type="text" placeholder="Type your question…" required />
+          </div>
+          <button id="send" class="send" type="submit" aria-label="Send">Send ↗</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Worker URL -->
+  <script>
+    const WORKER_URL = "https://delicate-cake-3610.gowriarunn2008.workers.dev/api/ask"; // ⬅️ set yours
+  </script>
+
+  <!-- KB (same content; worker will express it in EN/AR as needed) -->
+  <script id="kb" type="application/json">
+  {
+    "school": {
+      "name": "St. Mary’s Catholic High School, Fujairah",
+      "location": "Sakamkam, Al Faseel Road, Fujairah, UAE",
+      "motto": "The End Crowns the Work",
+      "leadership": {
+        "sponsor": "H.E. Dr. Mohamed Saeed Al Kindi",
+        "owner": "His Excellency Bishop Paolo Martinelli",
+        "managing_director": "Mr. Joseph Flynn",
+        "principal": "Fr. Suresh Kumar SDB",
+        "vice_principal": "Ms. Simmy"
+      },
+      "vision": "To prepare innovative global leaders and realize the National Agenda by providing holistic, inclusive, quality and sustainable education.",
+      "mission_points": [
+        "Ensuring academic excellence through the continuous assessment of the quality of scientific research, innovation and discovery, leading to globally competent entrepreneurs.",
+        "Appreciating the uniqueness of the UAE by understanding and respecting its culture and values.",
+        "Maximizing the spiritual, intellectual, emotional, physical and artistic potential of all members of the school community through the provision of value-based learning experiences delivered by committed, efficient and qualified staff.",
+        "Catering to the needs of all students of differing abilities—meritorious and deserving—through effective planning and execution of skills- and competency-based teaching.",
+        "Contributing compassionately to the development of society by demonstrating humanitarian values with a sense of responsibility.",
+        "Communicating and collaborating with parents and stakeholders to ensure success of all strategic school improvement planning objectives."
+      ],
+      "core_values": [
+        "Peace, tolerance and dialogue",
+        "Uniqueness of each student to actualize their potential",
+        "Cordial relationships, justice, charity and service to humanity",
+        "Global leadership, national integrity, social responsibility and sustainable development",
+        "Collaborative learning, innovation, inclusive education and critical thinking",
+        "Holistic development, equality of opportunities and good rapport with all stakeholders"
+      ]
+    },
+    "contact": {
+      "postal_address": "St. Mary’s Catholic High School, P.O. Box: 1665, Fujairah, UAE",
+      "phone": "09-2282828",
+      "fax": "09-2281910",
+      "email": "secretary.principal-smf@smgeducation.org"
+    },
+    "calendar": {
+      "reopening": {
+        "grades_1_10": "Mon, 25 Aug 2025",
+        "kg1_kg2_meet_greet": "Mon, 25 Aug 2025 (time by circular)",
+        "kg_start": "Tue, 26 Aug 2025",
+        "grades_11_12": "Wed, 27 Aug 2025"
+      }
+    },
+    "timings": {
+      "assembly": "Students in by 07:35 AM; assembly at 07:40 AM",
+      "reporting_window": "Drop-off 07:00–07:35 AM (Mon–Thu); from 07:00 AM on Fridays",
+      "monday_thursday": {
+        "kg1": "07:35 AM – 12:35 PM",
+        "kg2": "07:35 AM – 01:40 PM",
+        "g1_g4": "07:35 AM – 02:00 PM",
+        "g5_g12": "07:35 AM – 02:05 PM",
+        "dispersal_windows": {
+          "kg1": "12:35–12:45 PM",
+          "kg2": "01:40–01:50 PM",
+          "g1_g4": "02:00–02:15 PM",
+          "g5_g12": "02:05–02:20 PM"
+        }
+      },
+      "friday": {
+        "kg1_kg2": "07:35 AM – 11:10 AM",
+        "g1_g12": "07:35 AM – 11:30 AM",
+        "dispersal_windows": {
+          "kg1_kg2": "11:10–11:20 AM",
+          "g1_g12": "11:30–11:40 AM"
+        }
+      },
+      "weekend": "Closed (Sat–Sun)",
+      "stay_back": "Not permitted; all students must leave by 02:20 PM"
+    },
+    "access_gates": {
+      "notes": [
+        "All gates close at 07:40 AM except Gate 1.",
+        "Late arrivals need a LATE SLIP from the School Office.",
+        "Parents may enter for scheduled appointments, fee payment, uniforms/books collection, or document pick-up.",
+        "Parents of KG students should not enter the building or wait inside until 2:05 PM to collect siblings.",
+        "Please follow the entry/exit gates, waiting areas and parking slots for each year group."
+      ]
+    },
+    "dress_code_parents": "Parents are requested not to enter/wait on campus in shorts to maintain decorum.",
+    "admissions": {
+      "apply": "Visit campus and speak to the Admissions Coordinator/reception; or contact the admissions officer.",
+      "kg_age_rule": "KG1/KG2 applicants must be 4 years old on or before Aug 31 for September intake.",
+      "grade_tests": "Grades 1–9: entrance tests in English & Mathematics (~1 hour each). Competitive if applicants exceed seats.",
+      "no_grade10": "No new admissions to Grade 10 (students prepare for London Board exams).",
+      "grade11": "Enroll in August after O’/Grade 10 results. For UK-curriculum students with board passes (typically minimum A*/A = 9–7).",
+      "a_level_enrollment": "A’ Level: O’Level/Grade 10 with six subjects incl. English & Math and Grade A in chosen A’ subjects.",
+      "grade12": "Grade 12 (IAL) requires IAS completed with minimum A & B in board exam.",
+      "subject_change_policy": "Once choices are made, subjects generally cannot be changed during the year.",
+      "docs_required": [
+        "Child’s passport + visa page",
+        "Birth certificate",
+        "Vaccination card (KG1/2 & Gr.1)",
+        "Emirates ID",
+        "Six passport photos",
+        "Latest report card + reference letter",
+        "Attested Transfer/School Leaving Certificate",
+        "Bonafide certificate (Grade 1–8)",
+        "Medical record book",
+        "Family book (UAE nationals only)"
+      ],
+      "transfer_notes": [
+        "Within UAE: attest certificates at MoE in concerned Educational Zone.",
+        "From abroad: attest at Regional Education Office, your country’s Embassy/Consulate in UAE, and UAE MOFA."
+      ],
+      "financial_aid": {
+        "scholarships": "The school does not offer scholarships.",
+        "has_scholarships": false
+      }
+    },
+    "fees_per_year_aed": {
+      "KG1-2": 7270,
+      "G1-3": 8100,
+      "G4-6": 9100,
+      "G7-8": 11200,
+      "G9-10": 13100,
+      "G11-12_Alevel": 15900,
+      "installments_note": "Fees are paid in three installments.",
+      "payment_rule_opening": "All previous dues + Term 1 installment must be paid by Sat, 23 Aug 2025; otherwise students cannot attend and SMG mail will be blocked."
+    },
+    "payments": {
+      "methods": "Payments must be made at school (confirm cash/cheque/bank options with Accounts).",
+      "late_penalties": "Late penalties may apply (confirm with Accounts).",
+      "sibling_discount": "Check with Accounts for current sibling discount policy.",
+      "reregistration": "Re-registration fee required for returning students (dates announced by office)."
+    },
+    "curriculum": {
+      "board": "UK British Curriculum; Pearson Edexcel examination centre.",
+      "stages": ["EYFS","Gr2–5 International Primary","Gr6–8 KS3 Lower Secondary","Gr9–10 GCSE/IGCSE","Gr11 IAS","Gr12 IAL"],
+      "medium": "English",
+      "arabic_islamic": "Arabic is mandatory Gr1–9 (compulsory for Arabs through Gr12). Islamic Studies is compulsory for Muslims Gr1–12."
+    },
+    "subjects": {
+      "grade9_minimum": "Minimum 9 subjects in Grade 9.",
+      "gcse_compulsory": [
+        "English Language (IGCSE)",
+        "Religious/Islamic Studies",
+        "Social Studies (only till Gr.9)",
+        "Mathematics (IGCSE)",
+        "Higher/Lower Arabic",
+        "MEP(Arabic)/MEP(English); Arabic compulsory for Arabs till Gr.12"
+      ],
+      "gcse_optional": [
+        "English Literature (IGCSE)",
+        "ICT (IGCSE)",
+        "Global Citizenship (IGCSE) or Urdu (GCSE)"
+      ],
+      "pairs": [
+        "Chemistry or Accounts",
+        "Physics or Economics",
+        "Biology or Business Studies"
+      ],
+      "rules": [
+        "Choose subjects according to the requirements of your destination university and country.",
+        "Class availability depends on sufficient numbers opting.",
+        "Once choices are made, the subject cannot be changed/dropped during the year."
+      ],
+      "a_level": [
+        "Math",
+        "Physics or Economics",
+        "Chemistry or Accounts",
+        "Biology or Business Studies",
+        "Islam (English or Arabic)",
+        "Higher/Lower Arabic"
+      ],
+      "a_level_rules": [
+        "Choose at least two A’ Level subjects (excluding Arabic & Islamic).",
+        "For UAE higher education: Arabic mandatory for all; Islamic mandatory for Muslims (MoE unified exams)."
+      ]
+    },
+    "reports": {
+      "collection": "A-Level / O-Level / AS-Level results are collected from the Principal’s office. Lower-grade report cards are given during PTM."
+    },
+    "facilities": {
+      "transport": "School transport available on designated routes (subject to availability).",
+      "uniform": "Uniform required. Purchase on campus at the bookstore near reception.",
+      "canteen": "Canteen available on campus.",
+      "basketball_court": true,
+      "football_court": true,
+      "badminton_court": true
+    },
+    "sports": {
+      "lessons": "Two sports (PE) lessons are allocated weekly for KG to Grade 8.",
+      "grades9_alevels": "For Grade 9 to A Levels, PE depends on subject drops and timetable. Students may go for sports during free lessons, accompanied by a teacher."
+    },
+    "co_curricular": {
+      "arts_music_till_grade8": true,
+      "g9_plus_competitions": "Grade 9 and above are encouraged to participate in interschool and university competitions on their own."
+    },
+    "portal": {
+      "url": "https://uksmf.ppn.mograsys.com",
+      "how": "Use the portal link. Get your username & password from the class teacher. If you forget your ID, contact the class teacher."
+    },
+    "policies": {
+      "attendance": [
+        "Be punctual and follow school timings.",
+        "Absences require reason/medical note; report to school.",
+        "Excessive absence may affect promotion/exam eligibility per MoE."
+      ],
+      "leave": "Submit a written leave letter to the class teacher.",
+      "special_dress": "Event dependent; generally modest dress—below knee, no sleeveless (for boys and girls).",
+      "bullying": "Zero tolerance—report to class teacher/office immediately.",
+      "uniform_detail": [
+        "Wear full, unaltered school uniform; girls (Gr6–12) must wear vest with school logo.",
+        "Winter: Navy Blue jacket with logo only (other jackets not allowed).",
+        "Black shoes and white socks with formal uniform.",
+        "Sports: House-colour T-shirt (Gr1–8), Navy Blue pants, white canvas, white socks. Shoes/socks purchased outside."
+      ],
+      "health_safety": [
+        "Keep children home if ill (or wear a mask).",
+        "Stay updated on vaccinations; practice handwashing.",
+        "Send nutritious snacks; avoid chips/junk/sugary treats."
+      ],
+      "medical_record": "If your ward has any ongoing condition (e.g., cardiovascular disease, diabetes, asthma), submit a medical report to the class teacher/school; kept per Ministry requirements.",
+      "no_mobiles": "Mobile phones are strictly prohibited on campus; violations face MoE disciplinary action. Parents should contact the office for emergencies."
+    },
+    "support": {
+      "appointments": "Please contact the school secretary to arrange appointments.",
+      "appointments_email": "secretary.principal-smf@smgeducation.org",
+      "lost_and_found": "First contact the class teacher. There is a Lost & Found office on the ground floor."
+    }
+  }
+  </script>
+
+  <script>
+    // --------- i18n helpers ---------
+    const STRINGS = {
+      en: {
+        brand: "St. Mary’s Parent Assistant",
+        subtitle: "Admissions • Fees • Subjects • Policies",
+        greet1: "Hi! I’m the St. Mary’s AI Assistant 😊",
+        greet2: 'Ask me anything about admissions, fees, subjects, documents, timings, or policies.',
+        hint: 'Try: “Documents for admission”, “Fees for Grade 11”, “A’ Level subjects”, “School timings”, “Parent portal”, “Sports grounds”.',
+        placeholder: "Type your question…",
+        send: "Send ↗"
+      },
+      ar: {
+        brand: "مساعد أولياء الأمور - سانت ماري",
+        subtitle: "القبول • الرسوم • المواد • السياسات",
+        greet1: "مرحباً! أنا المساعد الذكي لمدرسة سانت ماري 😊",
+        greet2: "اسألني عن القبول، الرسوم، المواد، المستندات، المواعيد أو السياسات.",
+        hint: 'جرّب: "مستندات القبول"، "رسوم الصف 11"، "مواد المستوى A"، "مواعيد المدرسة"، "بوابة أولياء الأمور"، "الملاعب الرياضية".',
+        placeholder: "اكتب سؤالك…",
+        send: "إرسال ↗"
+      }
+    };
+
+    function isArabicText(s){
+      return /[\u0600-\u06FF]/.test(s);
+    }
+
+    // --------- DOM refs ---------
+    const chat = document.getElementById('chat');
+    const chips = document.getElementById('chips');
+    const form = document.getElementById('form');
+    const input = document.getElementById('q');
+    const brand = document.getElementById('brand');
+    const subtitle = document.getElementById('subtitle');
+    const btnEN = document.getElementById('btn-en');
+    const btnAR = document.getElementById('btn-ar');
+
+    const KB_OBJ = JSON.parse(document.getElementById('kb').textContent);
+
+    // --------- language state (session-only) ---------
+    let lang = 'en'; // 'en' | 'ar'
+    let history = [];
+    let profile = {};
+
+    function applyLang(){
+      const S = STRINGS[lang];
+      brand.textContent = S.brand;
+      subtitle.textContent = S.subtitle;
+      input.placeholder = S.placeholder;
+      document.documentElement.lang = lang === 'ar' ? 'ar' : 'en';
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.body.style.fontFamily = lang === 'ar'
+        ? '"Noto Kufi Arabic", Poppins, system-ui, Segoe UI, Roboto, Arial, sans-serif'
+        : 'Poppins, "Noto Kufi Arabic", system-ui, Segoe UI, Roboto, Arial, sans-serif';
+      btnEN.classList.toggle('active', lang==='en');
+      btnAR.classList.toggle('active', lang==='ar');
+
+      // Refresh chips to the chosen language
+      renderChips();
+      // Show a localized hint row
+      addRow(`${S.greet1}\n${S.greet2}`);
+      addRow(`<div class="hint">${S.hint}</div>`, false, true);
+    }
+
+    btnEN.onclick = ()=>{ lang='en'; chat.innerHTML=''; applyLang(); };
+    btnAR.onclick = ()=>{ lang='ar'; chat.innerHTML=''; applyLang(); };
+
+    // --------- UI helpers ---------
+    function addRow(text, me=false, asHTML=false){
+      const row = document.createElement('div');
+      row.className = 'row' + (me ? ' me-row' : '');
+      const bubble = document.createElement('div');
+      bubble.className='bubble ' + (me ? 'me' : 'bot');
+
+      // Switch bubble direction based on content language
+      const isAr = lang==='ar' || isArabicText(text);
+      bubble.dir = isAr ? 'rtl' : 'ltr';
+
+      if (!me) {
+        const avatar = document.createElement('div'); avatar.className='avatar';
+        // Keep avatar aligned with bubble direction
+        if (isAr) row.style.flexDirection='row-reverse';
+        row.appendChild(avatar);
+      }
+      if (asHTML) bubble.innerHTML = text; else bubble.textContent = text;
+      row.appendChild(bubble);
+      chat.appendChild(row);
+      chat.scrollTop = chat.scrollHeight;
+      return bubble;
+    }
+
+    const CHIP_SUGGESTIONS_EN = [
+      "Documents for admission","Fees for Grade 11","School timings","Who is the principal?",
+      "Parent portal","Subjects for Grade 9","A’ Level subjects","How to apply?",
+      "Vice Principal","Scholarships","Sports lessons","Canteen","Sports grounds","Art & Music","Competitions"
+    ];
+    const CHIP_SUGGESTIONS_AR = [
+      "مستندات القبول","رسوم الصف 11","مواعيد المدرسة","من هو المدير؟",
+      "بوابة أولياء الأمور","مواد الصف التاسع","مواد المستوى A","كيف أتقدم؟",
+      "نائب المدير","منح دراسية","حصص الرياضة","الكانتِين","الملاعب الرياضية","الفنون والموسيقى","المسابقات"
+    ];
+    function renderChips(){
+      chips.innerHTML='';
+      const list = lang==='ar' ? CHIP_SUGGESTIONS_AR : CHIP_SUGGESTIONS_EN;
+      list.forEach(text=>{
+        const b=document.createElement('button'); b.className='chip'; b.textContent=text;
+        b.dir = lang==='ar' || isArabicText(text) ? 'rtl' : 'ltr';
+        b.onclick = ()=> ask(text);
+        chips.appendChild(b);
+      });
+    }
+
+    function rememberFrom(text){
+      const g = text.match(/\bgrade\s*(\d{1,2})\b/i);
+      if (g) profile.grade = g[1];
+      const kg = text.match(/\bkg\s*([12])\b/i);
+      if (kg) profile.grade = (kg[1] === '1' ? 'KG1' : 'KG2');
+
+      // Simple Arabic capture for grades like "الصف 9"
+      const arG = text.match(/الصف\s*(\d{1,2})/);
+      if (arG) profile.grade = arG[1];
+      if (/كي جي\s*1|روضة\s*1|KG ?1/i.test(text)) profile.grade = 'KG1';
+      if (/كي جي\s*2|روضة\s*2|KG ?2/i.test(text)) profile.grade = 'KG2';
+    }
+    function shouldAttachProfile(q){
+      return /\b(grade|kg|subject|subjects|fees?|tuition|timing|hours|pe|sport|admission|apply|portal|exam|competitions?)\b/i.test(q)
+          || /(الرسوم|المواد|المواعيد|القبول|البوابة|الرياضة|مسابقة|بوابة أولياء)/.test(q);
+    }
+
+    // --------- Streaming ask() with language routing ---------
+    async function ask(q){
+      // Auto-switch to Arabic if user typed Arabic
+      if (isArabicText(q)) lang='ar'; // UI language follows user
+      addRow(q, true);
+      rememberFrom(q);
+      input.value='';
+
+      const bubble = addRow(lang==='ar' ? "…" : "…");
+      try{
+        const res = await fetch(WORKER_URL + "?stream=1", {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            question: (shouldAttachProfile(q) && profile.grade) ? `${q} (student grade: ${profile.grade})` : q,
+            kb: KB_OBJ,
+            history: history.slice(-12),
+            // Send a language hint to the worker
+            lang: lang
+          })
+        });
+
+        if (!res.ok || !res.body) {
+          bubble.textContent = lang==='ar'
+            ? "عذراً، لم أتمكن من الوصول إلى الخدمة الآن. حاول مرة أخرى لاحقاً."
+            : "Sorry, I couldn’t reach the knowledge service just now. Try again in a moment.";
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "", accumulated = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          let idx;
+          while ((idx = buffer.indexOf("\n\n")) !== -1) {
+            const raw = buffer.slice(0, idx);
+            buffer = buffer.slice(idx + 2);
+
+            const dataLines = raw.split("\n").filter(l => l.startsWith("data:"));
+            if (!dataLines.length) continue;
+
+            const payload = dataLines.map(l => l.slice(5).trim()).join("");
+            if (!payload) continue;
+
+            try{
+              const evt = JSON.parse(payload);
+              if (evt.delta) {
+                accumulated += evt.delta;
+                bubble.textContent = accumulated;
+                bubble.dir = isArabicText(accumulated) || lang==='ar' ? 'rtl' : 'ltr';
+                chat.scrollTop = chat.scrollHeight;
+              }
+              if (evt.done) break;
+            }catch{}
+          }
+        }
+
+        if (!accumulated) {
+          const text = await res.text().catch(()=> "");
+          bubble.textContent = text || (lang==='ar'
+              ? "لا أملك هذا التفصيل الآن. يمكنك التواصل مع المكتب: 09-2282828 أو secretary.principal-smf@smgeducation.org."
+              : "I don’t have that exact detail right now. You can contact the office: 09-2282828 or secretary.principal-smf@smgeducation.org.");
+        }
+
+        history.push({role:"user", content:q});
+        history.push({role:"assistant", content:bubble.textContent});
+      }catch(e){
+        bubble.textContent = lang==='ar'
+          ? "حدث خطأ في الشبكة. الرجاء المحاولة مرة أخرى."
+          : "Network error. Please try again.";
+      }
+    }
+
+    form.addEventListener('submit', e=>{
+      e.preventDefault();
+      const q=input.value.trim();
+      if(q) ask(q);
+    });
+
+    // Initial render
+    applyLang(); // EN by default
+    setTimeout(()=>input.focus(),200);
+  </script>
+</body>
+</html>
